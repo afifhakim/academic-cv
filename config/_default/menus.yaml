@@ -25,3 +25,9 @@ main:
   - name: Courses
     url: courses/
     weight: 40
+  - name: Paparan
+    url: paparan/
+    weight: 50
+  - name: Cek Skripsi
+    url: cek-skripsi/
+    weight: 60
