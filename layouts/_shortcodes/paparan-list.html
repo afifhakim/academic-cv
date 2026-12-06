@@ -1,0 +1,93 @@
+{{/*
+  Daftar paparan yang bisa diunduh. Data: data/paparan.yaml
+  Pemakaian: {{< paparan-list >}}
+*/}}
+{{- $items := site.Data.paparan | default slice -}}
+{{- $items = sort $items "tanggal" "desc" -}}
+{{- $cats := slice -}}
+{{- range $items }}{{ with .kategori }}{{ $cats = $cats | append . }}{{ end }}{{ end -}}
+{{- $cats = $cats | uniq | sort -}}
+
+<style>
+.ppr{--ppr-bd:#e2e8f0;--ppr-bg:#fff;--ppr-mut:#64748b;--ppr-acc:#2563eb;--ppr-chip:#f1f5f9;font-size:.95rem}
+.dark .ppr{--ppr-bd:#334155;--ppr-bg:#0f172a;--ppr-mut:#94a3b8;--ppr-acc:#60a5fa;--ppr-chip:#1e293b}
+.ppr-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:1rem 0 1.25rem}
+.ppr-bar input{flex:1 1 220px;padding:.55rem .8rem;border:1px solid var(--ppr-bd);border-radius:.5rem;background:var(--ppr-bg);color:inherit}
+.ppr-chipbtn{padding:.35rem .8rem;border-radius:999px;border:1px solid var(--ppr-bd);background:var(--ppr-chip);color:inherit;cursor:pointer;font-size:.85rem}
+.ppr-chipbtn[aria-pressed="true"]{background:var(--ppr-acc);border-color:var(--ppr-acc);color:#fff}
+.ppr-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.ppr-card{border:1px solid var(--ppr-bd);border-radius:.75rem;padding:1rem 1.1rem;background:var(--ppr-bg);display:flex;flex-direction:column;gap:.45rem}
+.ppr-meta{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.78rem;color:var(--ppr-mut)}
+.ppr-tag{background:var(--ppr-chip);border-radius:.35rem;padding:.1rem .45rem}
+.ppr-fmt{font-weight:700;color:var(--ppr-acc)}
+.ppr-card h3{margin:0!important;font-size:1.05rem;line-height:1.35}
+.ppr-card p{margin:0!important;color:var(--ppr-mut);font-size:.88rem}
+.ppr-dl{margin-top:auto;align-self:flex-start;display:inline-flex;gap:.4rem;align-items:center;padding:.45rem .9rem;border-radius:.5rem;background:var(--ppr-acc);color:#fff!important;text-decoration:none!important;font-weight:600;font-size:.88rem}
+.ppr-empty{padding:2rem;text-align:center;color:var(--ppr-mut);border:1px dashed var(--ppr-bd);border-radius:.75rem}
+</style>
+
+<div class="ppr not-prose" data-ppr>
+  <div class="ppr-bar">
+    <input type="search" placeholder="Cari judul, mata kuliah, atau acara…" aria-label="Cari paparan" data-ppr-q>
+    <button type="button" class="ppr-chipbtn" aria-pressed="true" data-ppr-cat="">Semua</button>
+    {{- range $cats }}
+    <button type="button" class="ppr-chipbtn" aria-pressed="false" data-ppr-cat="{{ . }}">{{ . }}</button>
+    {{- end }}
+  </div>
+
+  {{- if $items }}
+  <div class="ppr-grid">
+    {{- range $items }}
+      {{- $href := "" -}}{{- $external := false -}}
+      {{- with .url }}{{ $href = . }}{{ $external = true }}{{ end -}}
+      {{- with .file }}{{ $href = . | relURL }}{{ end -}}
+      {{- $fmt := .format | default (strings.TrimPrefix "." (path.Ext (.file | default .url | default ""))) | upper -}}
+      {{- $search := lower (printf "%s %s %s %s" .judul (.acara | default "") (.kategori | default "") (.deskripsi | default "")) -}}
+    <div class="ppr-card" data-ppr-item data-cat="{{ .kategori }}" data-search="{{ $search }}">
+      <div class="ppr-meta">
+        {{ with $fmt }}<span class="ppr-fmt">{{ . }}</span>{{ end }}
+        {{ with .kategori }}<span class="ppr-tag">{{ . }}</span>{{ end }}
+        {{ with .tanggal }}<span>{{ time.Format "2 Jan 2006" (time.AsTime .) }}</span>{{ end }}
+        {{ with .ukuran }}<span>· {{ . }}</span>{{ end }}
+      </div>
+      <h3>{{ .judul }}</h3>
+      {{ with .acara }}<p><strong>{{ . }}</strong></p>{{ end }}
+      {{ with .deskripsi }}<p>{{ . }}</p>{{ end }}
+      {{ if $href }}
+      <a class="ppr-dl" href="{{ $href }}" {{ if $external }}target="_blank" rel="noopener"{{ else }}download{{ end }}>
+        ⬇ {{ if $external }}Buka / Unduh{{ else }}Unduh{{ end }}
+      </a>
+      {{ end }}
+    </div>
+    {{- end }}
+  </div>
+  <div class="ppr-empty" data-ppr-none hidden>Tidak ada paparan yang cocok dengan pencarian.</div>
+  {{- else }}
+  <div class="ppr-empty">Belum ada paparan. Tambahkan entri di <code>data/paparan.yaml</code>.</div>
+  {{- end }}
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('[data-ppr]').forEach(function(root){
+    var q = root.querySelector('[data-ppr-q]'), cat = '';
+    var items = root.querySelectorAll('[data-ppr-item]'), none = root.querySelector('[data-ppr-none]');
+    function apply(){
+      var t = (q.value || '').toLowerCase().trim(), shown = 0;
+      items.forEach(function(el){
+        var ok = (!cat || el.dataset.cat === cat) && (!t || el.dataset.search.indexOf(t) > -1);
+        el.hidden = !ok; if (ok) shown++;
+      });
+      if (none) none.hidden = shown > 0;
+    }
+    q.addEventListener('input', apply);
+    root.querySelectorAll('[data-ppr-cat]').forEach(function(b){
+      b.addEventListener('click', function(){
+        cat = b.dataset.pprCat;
+        root.querySelectorAll('[data-ppr-cat]').forEach(function(x){ x.setAttribute('aria-pressed', x === b); });
+        apply();
+      });
+    });
+  });
+})();
+</script>
